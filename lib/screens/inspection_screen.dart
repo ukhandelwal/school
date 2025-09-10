@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 
 class InspectionScreen extends StatefulWidget {
   const InspectionScreen({super.key});
@@ -9,33 +11,69 @@ class InspectionScreen extends StatefulWidget {
 }
 
 class _InspectionScreenState extends State<InspectionScreen> {
-  final Map<String, bool?> _exteriorChecks = {
-    'Tires': null,
-    'Lights': null,
-    'Mirrors': null,
-    'Windshield': null,
-    'Body Damage': null,
+  final Map<String, dynamic> _exteriorChecks = {
+    'Tires': {'status': null, 'image': null},
+    'Lights': {'status': null, 'image': null},
+    'Mirrors': {'status': null, 'image': null},
+    'Windshield': {'status': null, 'image': null},
+    'Body Damage': {'status': null, 'image': null},
   };
 
-  final Map<String, bool?> _interiorChecks = {
-    'Seats & Belts': null,
-    'First Aid Kit': null,
-    'Emergency Exit': null,
-    'Cleanliness': null,
+  final Map<String, dynamic> _interiorChecks = {
+    'Seats & Belts': {'status': null, 'image': null},
+    'First Aid Kit': {'status': null, 'image': null},
+    'Emergency Exit': {'status': null, 'image': null},
+    'Cleanliness': {'status': null, 'image': null},
   };
+
+  final ImagePicker _picker = ImagePicker();
 
   bool _isAllChecksComplete() {
-    return _exteriorChecks.values.every((value) => value != null) &&
-        _interiorChecks.values.every((value) => value != null);
+    return _exteriorChecks.values.every((value) => value['status'] != null) &&
+        _interiorChecks.values.every((value) => value['status'] != null);
   }
 
   String _getCompletionText() {
     final total = _exteriorChecks.length + _interiorChecks.length;
     final completed =
-        _exteriorChecks.values.where((v) => v != null).length +
-        _interiorChecks.values.where((v) => v != null).length;
+        _exteriorChecks.values.where((v) => v['status'] != null).length +
+            _interiorChecks.values.where((v) => v['status'] != null).length;
 
     return '$completed/$total Completed';
+  }
+
+  Future<void> _captureImage(String section, String item) async {
+    try {
+      final XFile? image = await _picker.pickImage(
+        source: ImageSource.camera,
+        imageQuality: 70,
+      );
+
+      if (image != null) {
+        setState(() {
+          if (section == 'exterior') {
+            _exteriorChecks[item] = {
+              'status': false,
+              'image': File(image.path)
+            };
+          } else {
+            _interiorChecks[item] = {
+              'status': false,
+              'image': File(image.path)
+            };
+          }
+        });
+      }
+    } catch (e) {
+      print(e);
+      Get.snackbar(
+        'Error',
+        'Failed to capture image: $e',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: Colors.red[100],
+        colorText: Colors.black,
+      );
+    }
   }
 
   void _submitInspection() {
@@ -50,34 +88,34 @@ class _InspectionScreenState extends State<InspectionScreen> {
       return;
     }
 
-    // Check if any item failed
-    final hasFailures =
-        _exteriorChecks.values.any((value) => value == false) ||
-        _interiorChecks.values.any((value) => value == false);
+    // // Check if any item failed
+    // final hasFailures =
+    //     _exteriorChecks.values.any((value) => value['status'] == false) ||
+    //         _interiorChecks.values.any((value) => value['status'] == false);
 
-    if (hasFailures) {
-      Get.dialog(
-        AlertDialog(
-          title: const Text('Inspection Issues Found'),
-          content: const Text(
-            'Some items failed inspection. Please address the issues before starting your trip.',
-          ),
-          actions: [
-            TextButton(onPressed: () => Get.back(), child: const Text('OK')),
-          ],
-        ),
-      );
-    } else {
+    // if (hasFailures) {
+    //   Get.dialog(
+    //     AlertDialog(
+    //       title: const Text('Inspection Issues Found'),
+    //       content: const Text(
+    //         'Some items failed inspection. Please address the issues before starting your trip.',
+    //       ),
+    //       actions: [
+    //         TextButton(onPressed: () => Get.back(), child: const Text('OK')),
+    //       ],
+    //     ),
+    //   );
+    // } else {
       Get.back();
       Get.snackbar(
-        '✅ Inspection Passed',
+        '✅ Inspection Submitted',
         'Vehicle inspection completed successfully!',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: const Color(0xFF48BB78),
         colorText: Colors.white,
         duration: const Duration(seconds: 3),
       );
-    }
+    // }
   }
 
   @override
@@ -139,13 +177,22 @@ class _InspectionScreenState extends State<InspectionScreen> {
               const SizedBox(height: 16),
               ..._exteriorChecks.keys
                   .map(
-                    (item) =>
-                        _buildInspectionItem(item, _exteriorChecks, (value) {
-                          setState(() {
-                            _exteriorChecks[item] = value;
-                          });
-                        }),
-                  )
+                    (item) => _buildInspectionItem(
+                  item,
+                  _exteriorChecks,
+                      (value) {
+                    if (value == true) {
+                      setState(() {
+                        _exteriorChecks[item] = {'status': true, 'image': null};
+                      });
+                    } else {
+                      // For failed items, we'll handle the image capture in the button
+                      // The status will be set after image capture
+                    }
+                  },
+                  'exterior',
+                ),
+              )
                   .toList(),
 
               const SizedBox(height: 24),
@@ -158,13 +205,20 @@ class _InspectionScreenState extends State<InspectionScreen> {
               const SizedBox(height: 16),
               ..._interiorChecks.keys
                   .map(
-                    (item) =>
-                        _buildInspectionItem(item, _interiorChecks, (value) {
-                          setState(() {
-                            _interiorChecks[item] = value;
-                          });
-                        }),
-                  )
+                    (item) => _buildInspectionItem(
+                  item,
+                  _interiorChecks,
+                      (value) {
+                    if (value == true) {
+                      setState(() {
+                        _interiorChecks[item] = {'status': true, 'image': null};
+                      });
+                    }
+                    // For failed items, we'll handle the image capture in the button
+                  },
+                  'interior',
+                ),
+              )
                   .toList(),
 
               const SizedBox(height: 32),
@@ -215,8 +269,8 @@ class _InspectionScreenState extends State<InspectionScreen> {
   Widget _buildProgressBar() {
     final total = _exteriorChecks.length + _interiorChecks.length;
     final completed =
-        _exteriorChecks.values.where((v) => v != null).length +
-        _interiorChecks.values.where((v) => v != null).length;
+        _exteriorChecks.values.where((v) => v['status'] != null).length +
+            _interiorChecks.values.where((v) => v['status'] != null).length;
     final progress = completed / total;
 
     return LinearProgressIndicator(
@@ -246,26 +300,28 @@ class _InspectionScreenState extends State<InspectionScreen> {
   }
 
   Widget _buildInspectionItem(
-    String title,
-    Map<String, bool?> checks,
-    Function(bool?) onChanged,
-  ) {
-    final currentValue = checks[title];
+      String title,
+      Map<String, dynamic> checks,
+      Function(bool?) onChanged,
+      String section,
+      ) {
+    final currentStatus = checks[title]['status'];
+    final hasImage = checks[title]['image'] != null;
     final icon = _getIconForCheckItem(title);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: currentValue == null
+        color: currentStatus == null
             ? const Color(0xFFF7FAFC)
-            : currentValue == true
+            : currentStatus == true
             ? const Color(0xFFF0FFF4).withOpacity(0.6)
             : const Color(0xFFFFF5F5).withOpacity(0.6),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: currentValue == null
+          color: currentStatus == null
               ? const Color(0xFFE2E8F0)
-              : currentValue == true
+              : currentStatus == true
               ? const Color(0xFF48BB78).withOpacity(0.3)
               : const Color(0xFFF56565).withOpacity(0.3),
           width: 1.5,
@@ -273,91 +329,135 @@ class _InspectionScreenState extends State<InspectionScreen> {
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: const Color(0xFF718096), size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: const Color(0xFF4A5568),
-                  fontWeight: FontWeight.w500,
-                  decoration: currentValue == false
-                      ? TextDecoration.lineThrough
-                      : TextDecoration.none,
+            Row(
+              children: [
+                Icon(icon, color: const Color(0xFF718096), size: 20),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: const Color(0xFF4A5568),
+                      fontWeight: FontWeight.w500,
+                      decoration: currentStatus == false
+                          ? TextDecoration.lineThrough
+                          : TextDecoration.none,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 12),
+                const SizedBox(width: 12),
 
-            // Pass Button
-            GestureDetector(
-              onTap: () => onChanged(true),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: currentValue == true
-                      ? const Color(0xFF48BB78)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: currentValue == true
-                        ? const Color(0xFF48BB78)
-                        : const Color(0xFFE2E8F0),
-                    width: 1.5,
+                // Pass Button
+                GestureDetector(
+                  onTap: () => onChanged(true),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: currentStatus == true
+                          ? const Color(0xFF48BB78)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: currentStatus == true
+                            ? const Color(0xFF48BB78)
+                            : const Color(0xFFE2E8F0),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Text(
+                      'Pass',
+                      style: TextStyle(
+                        color: currentStatus == true
+                            ? Colors.white
+                            : const Color(0xFF48BB78),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
                 ),
-                child: Text(
-                  'Pass',
-                  style: TextStyle(
-                    color: currentValue == true
-                        ? Colors.white
-                        : const Color(0xFF48BB78),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
+                const SizedBox(width: 8),
 
-            // Fail Button
-            GestureDetector(
-              onTap: () => onChanged(false),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: currentValue == false
-                      ? const Color(0xFFF56565)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: currentValue == false
-                        ? const Color(0xFFF56565)
-                        : const Color(0xFFE2E8F0),
-                    width: 1.5,
+                // Fail Button
+                GestureDetector(
+                  onTap: () => _captureImage(section, title),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: currentStatus == false
+                          ? const Color(0xFFF56565)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: currentStatus == false
+                            ? const Color(0xFFF56565)
+                            : const Color(0xFFE2E8F0),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Text(
+                      'Fail',
+                      style: TextStyle(
+                        color: currentStatus == false
+                            ? Colors.white
+                            : const Color(0xFFF56565),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
                   ),
                 ),
-                child: Text(
-                  'Fail',
-                  style: TextStyle(
-                    color: currentValue == false
-                        ? Colors.white
-                        : const Color(0xFFF56565),
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
+              ],
+            ),
+
+            // Show image preview if available
+            if (hasImage)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 60,
+                      height: 60,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        image: DecorationImage(
+                          image: FileImage(checks[title]['image']),
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Photo captured',
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.cancel, color: Colors.red),
+                      onPressed: () {
+                        setState(() {
+                          checks[title] = {'status': null, 'image': null};
+                        });
+                      },
+                    ),
+                  ],
                 ),
               ),
-            ),
           ],
         ),
       ),

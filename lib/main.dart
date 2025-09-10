@@ -1,8 +1,29 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:school/screens/admin_alerts_screen.dart';
+import 'package:school/screens/admin_buses_screen.dart';
+import 'package:school/screens/admin_dashboard_screen.dart';
+import 'package:school/screens/admin_drivers_screen.dart';
+import 'package:school/screens/admin_home_screen.dart';
+import 'package:school/screens/admin_live_map_screen.dart';
+import 'package:school/screens/admin_reports_screen.dart';
+import 'package:school/screens/admin_root_screen.dart';
+import 'package:school/screens/admin_settings_screen.dart';
 import 'package:school/screens/maps_screen.dart';
+import 'package:school/screens/mechanic_dashboard_screen.dart';
+import 'package:school/screens/mechanic_home_screen.dart';
+import 'package:school/screens/mechanic_reports_screen.dart';
+import 'package:school/screens/mechanic_root_screen.dart';
+import 'package:school/screens/mechanic_settings_screen.dart';
+import 'package:school/screens/mechanic_ticket_detail_screen.dart';
+import 'package:school/screens/mechanic_tickets_screen.dart';
 import 'package:school/screens/role_selection_screen.dart';
 import 'package:school/screens/theme_selection_screen.dart';
+import 'package:school/services/auth_service.dart';
+import 'package:school/services/role_service.dart';
+import 'controllers/admin_details_screen.dart';
 import 'controllers/theme_controller.dart';
 import 'screens/driver_home_screen.dart';
 import 'screens/login_screen.dart';
@@ -33,10 +54,7 @@ class SchoolBusApp extends StatelessWidget {
             brightness: Brightness.light,
           ),
           useMaterial3: true,
-          appBarTheme: const AppBarTheme(
-            elevation: 0,
-            centerTitle: true,
-          ),
+          appBarTheme: const AppBarTheme(elevation: 0, centerTitle: true),
           floatingActionButtonTheme: const FloatingActionButtonThemeData(
             elevation: 6,
             shape: CircleBorder(),
@@ -73,8 +91,25 @@ class SchoolBusApp extends StatelessWidget {
           GetPage(name: '/theme', page: () => ThemeSelectionScreen()),
           GetPage(name: '/role', page: () => RoleSelectionScreen()),
           GetPage(name: '/login', page: () => LoginScreen()),
-          GetPage(name: '/home', page: () => DriverHomeScreen()),
+          GetPage(name: '/driverHome', page: () => DriverHomeScreen()),
           GetPage(name: '/maps', page: () => MapsScreen()),
+          GetPage(name: '/mechanicHome', page: () => MechanicHomeScreen()),
+          GetPage(name: '/admin', page: () => AdminRootScreen()),
+          GetPage(name: '/adminDetails', page: () => AdminDashboardDetailScreen()),
+          GetPage(name: '/adminHome', page: () => AdminDashboardScreen()),
+          GetPage(name: '/adminBuses', page: () => AdminBusesScreen()),
+          GetPage(name: '/adminDrivers', page: () => AdminDriversScreen()),
+          GetPage(name: '/adminLive', page: () => AdminLiveMapScreen()),
+          GetPage(name: '/adminReports', page: () => AdminReportsScreen()),
+          GetPage(name: '/adminAlerts', page: () => AdminAlertsScreen()),
+          GetPage(name: '/adminSettings', page: () => AdminSettingsScreen()),
+          GetPage(name: '/mechanic', page: () => MechanicRootScreen()),
+          GetPage(name: '/mechanicDashboard', page: () => MechanicDashboardScreen()),
+          GetPage(name: '/mechanicTickets', page: () => MechanicTicketsScreen()),
+          GetPage(name: '/mechanicLive', page: () => AdminLiveMapScreen()),
+          GetPage(name: '/mechanicReports', page: () => MechanicReportsScreen()),
+          GetPage(name: '/mechanicSettings', page: () => MechanicSettingsScreen()),
+          GetPage(name: '/mechanicTicketDetail', page: () => MechanicTicketDetailScreen()),
         ],
       );
     });
@@ -94,10 +129,24 @@ class _SplashScreenState extends State<_SplashScreen> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 1500), () {
+    Future.delayed(const Duration(milliseconds: 1500), () async {
       if (!mounted) return;
-      // Check if user has selected theme before
-      Get.offAllNamed('/theme');
+      bool? value = await AuthService.isAuthenticated;
+      if (value == true) {
+        final role = await RoleService.role;
+        log('appRole $role');
+        if (role == AppRole.admin) {
+          Get.offAllNamed('/admin');
+        } else if (role == AppRole.driver) {
+          Get.offAllNamed('/driverHome');
+        } else if (role == AppRole.mechanic) {
+          Get.offAllNamed('/mechanic');
+        } else {
+          Get.offAllNamed('/driverHome');
+        }
+      } else {
+        Get.offAllNamed('/theme');
+      }
     });
   }
 

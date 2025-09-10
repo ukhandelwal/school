@@ -15,7 +15,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
   @override
   void initState() {
     super.initState();
-    _selected = RoleService.role;
+    setData();
   }
 
   @override
@@ -24,100 +24,103 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).cardColor,
-      body: Container(
-        alignment: Alignment.center,
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: cs.primary,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Icon(
-                Icons.manage_accounts,
-                color: Colors.white,
-                size: 40,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Select Account Type',
-              style: TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: cs.onSurface,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Choose how to continue',
-              style: TextStyle(
-                fontSize: 14,
-                color: cs.onSurface.withOpacity(0.7),
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            _roleTile(
-              context,
-              icon: Icons.directions_bus_filled_rounded,
-              title: 'Driver',
-              subtitle: 'Manage trips, stops and boarding',
-              role: AppRole.driver,
-              selected: _selected == AppRole.driver,
-              color: cs.primary,
-            ),
-            _roleTile(
-              context,
-              icon: Icons.build_circle_rounded,
-              title: 'Mechanic',
-              subtitle: 'Perform inspections and maintenance',
-              role: AppRole.mechanic,
-              selected: _selected == AppRole.mechanic,
-              color: const Color(0xFF48BB78),
-            ),
-            _roleTile(
-              context,
-              icon: Icons.admin_panel_settings_rounded,
-              title: 'Admin',
-              subtitle: 'Oversee reports and settings',
-              role: AppRole.admin,
-              selected: _selected == AppRole.admin,
-              color: cs.secondary,
-            ),
-
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _selected == null
-                    ? null
-                    : () {
-                        RoleService.setRole(_selected!);
-                        Get.offAllNamed('/login');
-                      },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: cs.primary,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+      body: Center(
+        child: SingleChildScrollView(
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: cs.primary,
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                ),
-                child: const Text(
-                  'Continue',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                  child: const Icon(
+                    Icons.manage_accounts,
                     color: Colors.white,
+                    size: 40,
                   ),
                 ),
-              ),
+                const SizedBox(height: 16),
+                Text(
+                  'Select Account Type',
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: cs.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Choose how to continue',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: cs.onSurface.withOpacity(0.7),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                _roleTile(
+                  context,
+                  icon: Icons.directions_bus_filled_rounded,
+                  title: 'Driver',
+                  subtitle: 'Manage trips, stops and boarding',
+                  role: AppRole.driver,
+                  selected: _selected == AppRole.driver,
+                  color: cs.primary,
+                ),
+                _roleTile(
+                  context,
+                  icon: Icons.build_circle_rounded,
+                  title: 'Mechanic',
+                  subtitle: 'Perform inspections and maintenance',
+                  role: AppRole.mechanic,
+                  selected: _selected == AppRole.mechanic,
+                  color: const Color(0xFF48BB78),
+                ),
+                _roleTile(
+                  context,
+                  icon: Icons.admin_panel_settings_rounded,
+                  title: 'Admin',
+                  subtitle: 'Oversee reports and settings',
+                  role: AppRole.admin,
+                  selected: _selected == AppRole.admin,
+                  color: cs.secondary,
+                ),
+
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: _selected == null
+                        ? null
+                        : () {
+                            RoleService.setRole(_selected!);
+                            Get.toNamed('/login');
+                          },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: cs.primary,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: const Text(
+                      'Continue',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -167,6 +170,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
         onTap: () => setState(() => _selected = role),
       ),
     );
+  }
+
+  Future<void> setData() async {
+    _selected = await RoleService.role;
   }
 }
 

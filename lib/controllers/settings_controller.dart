@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:school/controllers/theme_controller.dart';
+import '../services/auth_service.dart';
 
 class SettingsController extends GetxController {
   // User preferences
   var notificationsEnabled = true.obs;
   var locationEnabled = true.obs;
-  var darkModeEnabled = false.obs;
+  var darkModeEnabled = Get.find<ThemeController>().isDarkMode;
   var autoStartTrips = false.obs;
 
   // App info
@@ -27,6 +29,11 @@ class SettingsController extends GetxController {
 
   void toggleDarkMode(bool value) {
     darkModeEnabled.value = value;
+    if(value){
+      Get.find<ThemeController>().changeTheme(AppTheme.dark);
+    }else{
+      Get.find<ThemeController>().changeTheme(AppTheme.light);
+    }
   }
 
   void toggleAutoStart(bool value) {
@@ -44,7 +51,8 @@ class SettingsController extends GetxController {
   }
 
   void logout() {
-    Get.offAllNamed('/login');
+    AuthService.setAuthenticated(false);
+    Get.offAllNamed('/role');
     Get.snackbar(
       'Logged Out',
       'You have been successfully logged out',
